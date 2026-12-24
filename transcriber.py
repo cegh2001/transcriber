@@ -10,7 +10,7 @@ from rich.table import Table
 load_dotenv()
 
 from downloader import extract_audio
-from cloud_engine import transcribe_cloud
+from cloud_engine import DEFAULT_CLOUD_MODEL, transcribe_cloud
 from local_engine import transcribe_local
 
 console = Console()
@@ -46,7 +46,7 @@ def save_results(result: dict, output_dir: str, base_filename: str):
     "-md",
     type=str,
     default=None,
-    help="Modelo a usar (ej. 'gemini-3.6-flash' para cloud, o 'large-v3'/'medium'/'turbo' para local).",
+    help="Modelo a usar (ej. 'gemini-transcribe-1' para cloud, o 'large-v3'/'medium'/'turbo' para local).",
 )
 @click.option("--output-dir", "-o", type=str, default="outputs", help="Directorio para guardar los resultados.")
 def main(url: str, mode: str, model: str, output_dir: str):
@@ -76,7 +76,7 @@ def main(url: str, mode: str, model: str, output_dir: str):
     # Configuración por defecto del modelo según el modo
     if not model:
         if mode.lower() == "cloud":
-            model = "gemini-3.6-flash"
+            model = DEFAULT_CLOUD_MODEL
         else:
             model = "large-v3"
 
@@ -89,6 +89,13 @@ def main(url: str, mode: str, model: str, output_dir: str):
             console.print(f"[bold red][ERROR] Error al descargar el audio:[/bold red] {e}")
             sys.exit(1)
 
+    def handle_attempt(model_id: str, status: str, error: str = None):
+        if status == "failed":
+            detail = error or "error desconocido"
+            console.print(
+                f"[yellow][FALLBACK] {model_id} falló ({detail}); probando siguiente modelo...[/yellow]"
+            )
+
     # Paso 2: Transcribir
     result = {}
     with console.status(
@@ -97,10 +104,17 @@ def main(url: str, mode: str, model: str, output_dir: str):
     ):
         try:
             if mode.lower() == "cloud":
-                result = transcribe_cloud(audio_path, model_name=model)
+                result = transcribe_cloud(
+                    audio_path, model_name=model, on_attempt=handle_attempt
+                )
             else:
                 result = transcribe_local(audio_path, model_size=model)
-            console.print(f"[bold green][OK] Transcripción completada exitosamente con {result.get('engine')}![/bold green]")
+            lang_info = (
+                f" [Idioma: {result['language']}]" if result.get("language") else ""
+            )
+            console.print(
+                f"[bold green][OK] Transcripción completada exitosamente con {result.get('engine')}!{lang_info}[/bold green]"
+            )
         except Exception as e:
             console.print(f"[bold red][ERROR] Error durante la transcripción:[/bold red] {e}")
             sys.exit(1)

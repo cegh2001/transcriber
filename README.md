@@ -4,7 +4,7 @@ Herramienta de línea de comandos (CLI) para descargar y transcribir videos de *
 
 ## Características
 
-- ☁️ **Modo Cloud (Google Gemini API - Free Tier)**: Transcripción rápida y precisa usando la API gratuita de Gemini en Google AI Studio.
+- ☁️ **Modo Cloud (Google Gemini API - Free Tier)**: Transcripción rápida y precisa con `gemini-transcribe-1` por defecto (timestamps por palabra y diarización) y cascada automática de fallback por modelos estables (`gemini-3.5-transcribe`, `gemini-2.5-flash`, `gemini-3-flash-preview`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.6-flash`).
 - 💻 **Modo Local (Faster-Whisper)**: Transcripción offline ejecutada en tu GPU o CPU utilizando modelos Whisper Large-v3 optimizados con CTranslate2.
 - 🎬 **Soporte Multi-plataforma**: Extrae audio automáticamente usando `yt-dlp`.
 - 📝 **Formatos de Salida**: Exporta tanto en texto plano (`.txt`) como en subtítulos formateados con marcas de tiempo (`.srt`).
